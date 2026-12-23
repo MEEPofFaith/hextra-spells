@@ -2,7 +2,7 @@ package com.meepoffaith.hextraspells
 
 import com.meepoffaith.hextraspells.init.Patterns
 import net.fabricmc.api.ModInitializer
-import net.minecraft.util.Identifier
+import net.minecraft.resources.ResourceLocation
 import org.slf4j.LoggerFactory
 
 object HextraSpells : ModInitializer {
@@ -14,6 +14,6 @@ object HextraSpells : ModInitializer {
 		Patterns.init()
 	}
 
-	fun id(path: String): Identifier
-		= Identifier(MOD_ID, path)
+	fun id(path: String): ResourceLocation
+		= ResourceLocation(MOD_ID, path)
 }

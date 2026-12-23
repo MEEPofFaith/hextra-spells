@@ -1,4 +1,5 @@
 
+import org.gradle.kotlin.dsl.mappings
 import org.gradle.kotlin.dsl.modApi
 import org.gradle.kotlin.dsl.modLocalRuntime
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -53,7 +54,7 @@ fabricApi {
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
-	mappings("net.fabricmc:yarn:${providers.gradleProperty("yarn_mappings").get()}:v2")
+	mappings(loom.officialMojangMappings())
 	modImplementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
 
 	// Fabric API. This is technically optional, but you probably want it anyway.

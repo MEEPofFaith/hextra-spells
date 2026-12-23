@@ -12,18 +12,18 @@ import at.petrak.hexcasting.api.casting.mishaps.MishapLackingHotbarItem
 import at.petrak.hexcasting.api.misc.MediaConstants
 import at.petrak.hexcasting.ktxt.UseOnContext
 import at.petrak.hexcasting.xplat.IXplatAbstractions
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.BlockItem
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.item.ItemStack
-import net.minecraft.particle.BlockStateParticleEffect
-import net.minecraft.particle.ParticleTypes
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.ActionResult
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
+import com.meepoffaith.hextraspells.util.MathUtils.nearestDirection
+import net.minecraft.core.BlockPos
+import net.minecraft.core.particles.BlockParticleOption
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.Vec3
 
 object OpConstructBlock : SpellAction {
     override val argc: Int = 3
@@ -32,42 +32,42 @@ object OpConstructBlock : SpellAction {
         val pos = args.getBlockPos(0)
         env.assertPosInRangeForEditing(pos)
         val dirVec = args.getVec3(1)
-        val dir = Direction.fromVector(dirVec.x.toInt(), dirVec.y.toInt(), dirVec.z.toInt()) ?: Direction.NORTH
+        val dir = dirVec.nearestDirection()
         val offset = args.getVec3(2)
 
         val blockHit = BlockHitResult(
-            pos.toCenterPos().add(offset), dir, pos, false
+            pos.center.add(offset), dir, pos, false
         )
         val itemUseCtx = env
             .queryForMatchingStack { it.item is BlockItem }
-            ?.let { UseOnContext(env.world, env.castingEntity as? PlayerEntity, env.castingHand, it, blockHit) }
+            ?.let { UseOnContext(env.world, env.castingEntity as? ServerPlayer, env.castingHand, it, blockHit) }
             ?: throw MishapLackingHotbarItem.of("placeable")
-        val placeContext = ItemPlacementContext(itemUseCtx)
+        val placeContext = BlockPlaceContext(itemUseCtx)
 
         val worldState = env.world.getBlockState(pos)
-        if (!worldState.canReplace(placeContext))
+        if (!worldState.canBeReplaced(placeContext))
             throw MishapBadBlock.of(pos, "replaceable")
 
         return SpellAction.Result(
-            Spell(pos, dir, offset),
+            Spell(pos, dirVec, offset),
             MediaConstants.DUST_UNIT / 4,
-            listOf(ParticleSpray.cloud(pos.toCenterPos(), 1.0))
+            listOf(ParticleSpray.cloud(pos.center, 1.0))
         )
     }
 
     // https://github.com/FallingColors/HexMod/blob/main/Common/src/main/java/at/petrak/hexcasting/common/casting/actions/spells/OpPlaceBlock.kt
-    private data class Spell(val pos: BlockPos, val dir: Direction, val offset: Vec3d) : RenderedSpell {
+    private data class Spell(val pos: BlockPos, val dir: Vec3, val offset: Vec3) : RenderedSpell {
         override fun cast(env: CastingEnvironment) {
             val caster = env.castingEntity
 
             val blockHit = BlockHitResult(
-                pos.toCenterPos().add(offset), dir, pos, false
+                pos.center.add(offset), dir.nearestDirection(), pos, false
             )
 
             val bstate = env.world.getBlockState(pos)
             val placeeStack = env.queryForMatchingStack { it.item is BlockItem }
             if (placeeStack != null) {
-                val player = caster as? PlayerEntity
+                val player = caster as? ServerPlayer
                 if (!IXplatAbstractions.INSTANCE.isPlacingAllowed(env.world, pos, placeeStack, player))
                     return
 
@@ -78,24 +78,24 @@ object OpConstructBlock : SpellAction {
                     // we temporarily give the player the stack, place it using mc code, then give them the old stack back.
                     spoofedStack.count = 1
 
-                    val itemUseCtx =
-                        UseOnContext(env.world, player, env.otherHand, spoofedStack, blockHit)
-                    val placeContext = ItemPlacementContext(itemUseCtx)
-                    if (bstate.canReplace(placeContext)) {
-                        if (env.withdrawItem({ ItemStack.areItemsEqual(it, placeeStack) }, 1, false)) {
-                            val res = spoofedStack.useOnBlock(placeContext)
+                    // TODO
+                    // val spoofedPlayer = ???
+                    val placeContext = BlockPlaceContext(env.world, player, env.otherHand, spoofedStack, blockHit)
+                    if (bstate.canBeReplaced(placeContext)) {
+                        if (env.withdrawItem({ ItemStack.isSameItemSameTags(it, placeeStack) }, 1, false)) {
+                            val res = spoofedStack.useOn(placeContext)
 
-                            if (res != ActionResult.FAIL) {
-                                env.withdrawItem({ ItemStack.areItemsEqual(it, placeeStack) }, 1, true)
+                            if (res != InteractionResult.FAIL) {
+                                env.withdrawItem({ ItemStack.isSameItemSameTags(it, placeeStack) }, 1, true)
 
                                 env.world.playSound(
                                     player,
                                     pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble(),
-                                    bstate.soundGroup.placeSound, SoundCategory.BLOCKS, 1.0f,
+                                    bstate.soundType.placeSound, SoundSource.BLOCKS, 1.0f,
                                     1.0f + (Math.random() * 0.5 - 0.25).toFloat()
                                 )
-                                val particle = BlockStateParticleEffect(ParticleTypes.BLOCK, bstate)
-                                env.world.spawnParticles(
+                                val particle = BlockParticleOption(ParticleTypes.BLOCK, bstate)
+                                env.world.sendParticles(
                                     particle, pos.x.toDouble(), pos.y.toDouble(), pos.z.toDouble(),
                                     4, 0.1, 0.2, 0.1, 0.1
                                 )
