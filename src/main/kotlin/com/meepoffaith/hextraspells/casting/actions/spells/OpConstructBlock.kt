@@ -11,7 +11,6 @@ import at.petrak.hexcasting.api.casting.mishaps.MishapLackingHotbarItem
 import at.petrak.hexcasting.api.misc.MediaConstants
 import at.petrak.hexcasting.ktxt.UseOnContext
 import at.petrak.hexcasting.xplat.IXplatAbstractions
-import com.meepoffaith.hextraspells.HextraSpells
 import com.meepoffaith.hextraspells.util.MathUtils.nearestDirection
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -34,7 +33,8 @@ object OpConstructBlock : SpellAction {
         val posVec = args.getVec3(0)
         val pos = BlockPos.containing(posVec)
         env.assertPosInRangeForEditing(pos)
-        val dir = args.getVec3(1).nearestDirection()
+        val dirVec = args.getVec3(1)
+        val dir = dirVec.nearestDirection()
 
         val blockHit = BlockHitResult(posVec, dir, pos, false)
         val itemUseCtx = env
@@ -48,14 +48,14 @@ object OpConstructBlock : SpellAction {
             throw MishapBadBlock.of(pos, "replaceable")
 
         return SpellAction.Result(
-            Spell(posVec, dir),
+            Spell(posVec, dir, dirVec),
             MediaConstants.DUST_UNIT / 4,
             listOf(ParticleSpray.cloud(pos.center, 1.0))
         )
     }
 
     // https://github.com/FallingColors/HexMod/blob/main/Common/src/main/java/at/petrak/hexcasting/common/casting/actions/spells/OpPlaceBlock.kt
-    private data class Spell(val posVec: Vec3, val dir: Direction) : RenderedSpell {
+    private data class Spell(val posVec: Vec3, val dir: Direction, val dirVec: Vec3) : RenderedSpell {
         override fun cast(env: CastingEnvironment) {
             val caster = env.castingEntity
             val pos = BlockPos.containing(posVec)
@@ -76,7 +76,7 @@ object OpConstructBlock : SpellAction {
                     // we temporarily give the player the stack, place it using mc code, then give them the old stack back.
                     spoofedStack.count = 1
 
-                    val placeContext = ConstructPlaceContext(env.world, player, blockHit, dir, env.otherHand, spoofedStack)
+                    val placeContext = ConstructPlaceContext(env.world, null, blockHit, dir, dirVec, env.otherHand, spoofedStack)
                     if (bstate.canBeReplaced(placeContext)) {
                         if (env.withdrawItem({ ItemStack.isSameItemSameTags(it, placeeStack) }, 1, false)) {
                             val res = spoofedStack.useOn(placeContext)
