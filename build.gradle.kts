@@ -1,10 +1,22 @@
+
+import org.gradle.kotlin.dsl.modApi
+import org.gradle.kotlin.dsl.modLocalRuntime
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-	id("net.fabricmc.fabric-loom-remap")
+	id("fabric-loom")
 	`maven-publish`
-	id("org.jetbrains.kotlin.jvm") version "2.5.0"
+	id("org.jetbrains.kotlin.jvm") version "2.3.20"
+	id("at.petra-k.pkpcpbp.PKJson5Plugin") version "0.2.0-pre-95"
 }
+
+pkJson5 {
+	autoProcessJson5 = true
+	autoProcessJson5Flattening = true
+}
+
+version = providers.gradleProperty("mod_version").get() + "+" + providers.gradleProperty("minecraft_version").get()
+group = providers.gradleProperty("maven_group").get()
 
 repositories {
 	// Add repositories to retrieve artifacts from in here.
@@ -12,39 +24,53 @@ repositories {
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
+	mavenCentral()
+	maven("https://maven.blamejared.com")
+	maven("https://maven.shedaniel.me/")
+	maven("https://maven.terraformersmc.com/releases/")
+	maven("https://maven.ladysnake.org/releases")
+	maven("https://maven.hexxy.media/")
 }
 
 loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		register("hextra-spells") {
+		register("hextraspells") {
 			sourceSet(sourceSets.main.get())
 			sourceSet(sourceSets.getByName("client"))
 		}
 	}
 }
 
-fabricApi {
-	configureDataGeneration {
-		client = true
-		modId = "hextra-spells"
-	}
-}
-
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
-    mappings(loom.officialMojangMappings())
+	mappings("net.fabricmc:yarn:${providers.gradleProperty("yarn_mappings").get()}:v2")
 	modImplementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
-    modImplementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
+	modImplementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
+
+	// Hex casting
+	modImplementation ("at.petra-k.hexcasting:hexcasting-fabric-${providers.gradleProperty("minecraft_version").get()}:${providers.gradleProperty("hexcasting_version").get()}") {
+		exclude( "phosphor")
+		exclude("lithium")
+		exclude("emi")
+	}
+	modImplementation("dev.onyxstudios.cardinal-components-api:cardinal-components-base:${providers.gradleProperty("cca_version").get()}")
+	modImplementation("dev.onyxstudios.cardinal-components-api:cardinal-components-entity:${providers.gradleProperty("cca_version").get()}")
+	modImplementation("dev.onyxstudios.cardinal-components-api:cardinal-components-item:${providers.gradleProperty("cca_version").get()}")
+	modImplementation("dev.onyxstudios.cardinal-components-api:cardinal-components-block:${providers.gradleProperty("cca_version").get()}")
+	modImplementation("at.petra-k.paucal:paucal-fabric-${providers.gradleProperty("minecraft_version").get()}:${providers.gradleProperty("paucal_version").get()}")
+	modImplementation("vazkii.patchouli:Patchouli:1.20.1-84.1-FABRIC")
+	modImplementation("com.samsthenerd.inline:inline-fabric:${providers.gradleProperty("minecraft_version").get()}-${providers.gradleProperty("inline_version").get()}")
+	modApi("me.shedaniel.cloth:cloth-config-fabric:11.1.136")
+	modLocalRuntime("io.github.tropheusj:serialization-hooks:0.4.99999")
 }
 
 tasks.processResources {
-	val version = version
 	inputs.property("version", version)
 
 	filesMatching("fabric.mod.json") {
@@ -73,11 +99,10 @@ java {
 }
 
 tasks.jar {
-	val projectName = project.name
-	inputs.property("projectName", projectName)
+	inputs.property("projectName", project.name)
 
 	from("LICENSE") {
-		rename { "${it}_$projectName" }
+		rename { "${it}_${project.name}" }
 	}
 }
 

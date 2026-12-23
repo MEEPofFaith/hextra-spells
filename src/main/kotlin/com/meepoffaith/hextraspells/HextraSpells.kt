@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation
 import org.slf4j.LoggerFactory
 
 object HextraSpells : ModInitializer {
-	const val MOD_ID: String = "hextra-spells"
+	const val MOD_ID: String = "hextraspells"
 
 	private val LOGGER = LoggerFactory.getLogger(MOD_ID)
 

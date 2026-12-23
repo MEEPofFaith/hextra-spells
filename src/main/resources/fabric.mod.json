@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"id": "hextra-spells",
+	"id": "hextraspells",
 	"version": "${version}",
 	"name": "Hextra Spells",
 	"description": "This is an example description! Tell everyone what your mod is about!",
@@ -12,7 +12,7 @@
 		"sources": "https://github.com/FabricMC/fabric-example-mod"
 	},
 	"license": "CC0-1.0",
-	"icon": "assets/hextra-spells/icon.png",
+	"icon": "assets/hextraspells/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
@@ -35,9 +35,9 @@
 		]
 	},
 	"mixins": [
-		"hextra-spells.mixins.json",
+		"hextraspells.mixins.json",
 		{
-			"config": "hextra-spells.client.mixins.json",
+			"config": "hextraspells.client.mixins.json",
 			"environment": "client"
 		}
 	],
