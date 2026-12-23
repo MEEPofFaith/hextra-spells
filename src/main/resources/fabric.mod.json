@@ -1,0 +1,51 @@
+{
+	"schemaVersion": 1,
+	"id": "hextra-spells",
+	"version": "${version}",
+	"name": "Hextra Spells",
+	"description": "This is an example description! Tell everyone what your mod is about!",
+	"authors": [
+		"Me!"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/hextra-spells/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			{
+				"value": "com.meepoffaith.hextraspells.HextraSpells",
+				"adapter": "kotlin"
+			}
+		],
+		"client": [
+			{
+				"value": "com.meepoffaith.hextraspells.client.HextraSpellsClient",
+				"adapter": "kotlin"
+			}
+		],
+		"fabric-datagen": [
+			{
+				"value": "com.meepoffaith.hextraspells.client.HextraSpellsDataGenerator",
+				"adapter": "kotlin"
+			}
+		]
+	},
+	"mixins": [
+		"hextra-spells.mixins.json",
+		{
+			"config": "hextra-spells.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"fabric-api": "*",
+		"fabric-language-kotlin": "*"
+	}
+}
