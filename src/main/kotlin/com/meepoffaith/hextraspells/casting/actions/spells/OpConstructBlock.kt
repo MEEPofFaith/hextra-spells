@@ -32,7 +32,7 @@ object OpConstructBlock : SpellAction {
         val pos = args.getBlockPos(0)
         env.assertPosInRangeForEditing(pos)
         val dirVec = args.getVec3(1)
-        val dir = Direction.fromVector(dirVec.x.toInt(), dirVec.y.toInt(), dirVec.z.toInt())!!
+        val dir = Direction.fromVector(dirVec.x.toInt(), dirVec.y.toInt(), dirVec.z.toInt()) ?: Direction.NORTH
         val offset = args.getVec3(2)
 
         val blockHit = BlockHitResult(
