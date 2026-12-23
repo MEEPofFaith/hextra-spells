@@ -11,6 +11,7 @@ import at.petrak.hexcasting.api.casting.mishaps.MishapLackingHotbarItem
 import at.petrak.hexcasting.api.misc.MediaConstants
 import at.petrak.hexcasting.ktxt.UseOnContext
 import at.petrak.hexcasting.xplat.IXplatAbstractions
+import com.meepoffaith.hextraspells.HextraSpells
 import com.meepoffaith.hextraspells.util.MathUtils.nearestDirection
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -35,9 +36,7 @@ object OpConstructBlock : SpellAction {
         env.assertPosInRangeForEditing(pos)
         val dir = args.getVec3(1).nearestDirection()
 
-        val blockHit = BlockHitResult(
-            posVec, dir, pos, false
-        )
+        val blockHit = BlockHitResult(posVec, dir, pos, false)
         val itemUseCtx = env
             .queryForMatchingStack { it.item is BlockItem }
             ?.let { UseOnContext(env.world, env.castingEntity as? ServerPlayer, env.castingHand, it, blockHit) }
@@ -56,20 +55,18 @@ object OpConstructBlock : SpellAction {
     }
 
     // https://github.com/FallingColors/HexMod/blob/main/Common/src/main/java/at/petrak/hexcasting/common/casting/actions/spells/OpPlaceBlock.kt
-    private data class Spell(val pos: Vec3, val dir: Direction) : RenderedSpell {
+    private data class Spell(val posVec: Vec3, val dir: Direction) : RenderedSpell {
         override fun cast(env: CastingEnvironment) {
             val caster = env.castingEntity
-            val blockPos = BlockPos.containing(pos)
+            val pos = BlockPos.containing(posVec)
 
-            val blockHit = BlockHitResult(
-                pos, dir, blockPos, false
-            )
+            val blockHit = BlockHitResult(posVec, dir, pos, false)
 
-            val bstate = env.world.getBlockState(blockPos)
+            val bstate = env.world.getBlockState(pos)
             val placeeStack = env.queryForMatchingStack { it.item is BlockItem }
             if (placeeStack != null) {
                 val player = caster as? ServerPlayer
-                if (!IXplatAbstractions.INSTANCE.isPlacingAllowed(env.world, blockPos, placeeStack, player))
+                if (!IXplatAbstractions.INSTANCE.isPlacingAllowed(env.world, pos, placeeStack, player))
                     return
 
                 if (!placeeStack.isEmpty) {
@@ -79,7 +76,7 @@ object OpConstructBlock : SpellAction {
                     // we temporarily give the player the stack, place it using mc code, then give them the old stack back.
                     spoofedStack.count = 1
 
-                    val placeContext = ConstructPlaceContext(env.world, player, blockHit, env.otherHand, spoofedStack)
+                    val placeContext = ConstructPlaceContext(env.world, player, blockHit, dir, env.otherHand, spoofedStack)
                     if (bstate.canBeReplaced(placeContext)) {
                         if (env.withdrawItem({ ItemStack.isSameItemSameTags(it, placeeStack) }, 1, false)) {
                             val res = spoofedStack.useOn(placeContext)
@@ -89,13 +86,13 @@ object OpConstructBlock : SpellAction {
 
                                 env.world.playSound(
                                     player,
-                                    pos.x, pos.y, pos.z,
+                                    posVec.x, posVec.y, posVec.z,
                                     bstate.soundType.placeSound, SoundSource.BLOCKS, 1.0f,
                                     1.0f + (Math.random() * 0.5 - 0.25).toFloat()
                                 )
                                 val particle = BlockParticleOption(ParticleTypes.BLOCK, bstate)
                                 env.world.sendParticles(
-                                    particle, pos.x, pos.y, pos.z,
+                                    particle, posVec.x, posVec.y, posVec.z,
                                     4, 0.1, 0.2, 0.1, 0.1
                                 )
                             }

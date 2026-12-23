@@ -10,17 +10,17 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.phys.BlockHitResult
 
 // Based on DirectionalPlaceContext
-class ConstructPlaceContext(level: Level, player: Player?, hitResult: BlockHitResult, hand: InteractionHand, itemStack: ItemStack)
+class ConstructPlaceContext(level: Level, player: Player?, hitResult: BlockHitResult, val direction: Direction, hand: InteractionHand, itemStack: ItemStack)
     : BlockPlaceContext(level, player, hand, itemStack, hitResult) {
 
-    override fun getNearestLookingDirection(): Direction = hitResult.direction
+    override fun getNearestLookingDirection(): Direction = direction
 
-    override fun getNearestLookingVerticalDirection(): Direction = if(hitResult.direction == DOWN) DOWN else UP
+    override fun getNearestLookingVerticalDirection(): Direction = if(direction == DOWN) DOWN else UP
 
-    override fun getHorizontalDirection(): Direction = if(hitResult.direction.axis == Axis.Y) NORTH else hitResult.direction
+    override fun getHorizontalDirection(): Direction = if(direction.axis == Axis.Y) NORTH else direction
 
-    override fun getNearestLookingDirections(): Array<out Direction?>? {
-        return when(hitResult.direction){
+    override fun getNearestLookingDirections(): Array<Direction> {
+        return when(direction){
             NORTH -> arrayOf(NORTH, WEST, EAST, UP, DOWN, SOUTH)
             SOUTH -> arrayOf(SOUTH, EAST, WEST, UP, DOWN, NORTH)
             EAST -> arrayOf(EAST, NORTH, SOUTH, UP, DOWN, WEST)
@@ -30,5 +30,5 @@ class ConstructPlaceContext(level: Level, player: Player?, hitResult: BlockHitRe
         }
     }
 
-    override fun getRotation(): Float = hitResult.direction.get2DDataValue() * 90f
+    override fun getRotation(): Float = direction.get2DDataValue() * 90f
 }

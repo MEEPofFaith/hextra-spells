@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory
 object HextraSpells : ModInitializer {
 	const val MOD_ID: String = "hextraspells"
 
-	private val LOGGER = LoggerFactory.getLogger(MOD_ID)
+	val LOGGER = LoggerFactory.getLogger(MOD_ID)
 
 	override fun onInitialize() {
 		Patterns.init()
