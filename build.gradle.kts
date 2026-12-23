@@ -43,6 +43,13 @@ loom {
 	}
 }
 
+fabricApi {
+	configureDataGeneration {
+		client = true
+		modId = "hextraspells"
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
@@ -71,6 +78,7 @@ dependencies {
 }
 
 tasks.processResources {
+	val version = version
 	inputs.property("version", version)
 
 	filesMatching("fabric.mod.json") {
